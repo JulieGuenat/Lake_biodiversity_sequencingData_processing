@@ -11,7 +11,7 @@ library(cowplot)
 
 #set directory ####
 
-setwd("C:/Users/jguenat/Documents/PhD_Analyses/Cleaning_data")
+setwd("C:/Users/jguenat/OneDrive - Université de Lausanne/PhD_Analyses/Cleaning_data")
 
 # Import data ####
 ## raw OBITools output ####
@@ -496,12 +496,18 @@ p13<- ggplot(data = check, aes(x = variable, y = value)) +
   theme(axis.text.x = element_text(angle=45, h=1))
 p13
 
-#ggsave(filename="13_P1_Euka03_DNA_effects_cleaning_on_samples.pdf", plot=p13, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka03_DNA/figures_cleaning")
+ggsave(filename="13_P1_Euka03_DNA_effects_cleaning_on_samples.pdf", plot=p13, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka03_DNA/figures_cleaning")
 
 
 # DATA AGGREGATION ####
 P1_euka03_DNA_agg_mean <- aggregate_pcrs(P1_euka03_DNA_clean, FUN = FUN_agg_pcrs_mean)
 summary_metabarlist(P1_euka03_DNA_agg_mean)
+
+P1_euka03_DNA_agg_prob <- aggregate_pcrs(P1_euka03_DNA_clean, FUN = FUN_agg_pcrs_prob)
+summary_metabarlist(P1_euka03_DNA_agg_prob)
+
+P1_euka03_DNA_agg_sum <- aggregate_pcrs(P1_euka03_DNA_clean, FUN = FUN_agg_pcrs_sum)
+summary_metabarlist(P1_euka03_DNA_agg_sum)
 
 write.csv(P1_euka03_DNA_agg_mean$motus,"Output_metabar_data/P1_euka03_DNA/files/P1_euka03_DNA_motus_final.csv", row.names = T)
 write.csv(P1_euka03_DNA_agg_mean$pcrs,"Output_metabar_data/P1_euka03_DNA/files/P1_euka03_DNA_pcrs_final.csv", row.names = F)
@@ -509,13 +515,6 @@ write.csv(P1_euka03_DNA_agg_mean$samples,"Output_metabar_data/P1_euka03_DNA/file
 write.csv(P1_euka03_DNA_agg_mean$reads,"Output_metabar_data/P1_euka03_DNA/files/P1_euka03_DNA_reads_mean_final.csv", row.names = T)
 
 write.csv(P1_euka03_DNA_agg_prob$reads,"Output_metabar_data/P1_euka03_DNA/files/P1_euka03_DNA_reads_prob_final.csv", row.names = T)
-
-
-P1_euka03_DNA_agg_prob <- aggregate_pcrs(P1_euka03_DNA_clean, FUN = FUN_agg_pcrs_prob)
-summary_metabarlist(P1_euka03_DNA_agg_prob)
-
-P1_euka03_DNA_agg_sum <- aggregate_pcrs(P1_euka03_DNA_clean, FUN = FUN_agg_pcrs_sum)
-summary_metabarlist(P1_euka03_DNA_agg_sum)
 
 write.csv(P1_euka03_DNA_agg_sum$reads,"Output_metabar_data/P1_euka03_DNA/files/P1_euka03_DNA_reads_sum_final.csv", row.names = T)
 

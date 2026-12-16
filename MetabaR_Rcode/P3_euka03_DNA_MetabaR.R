@@ -1,6 +1,10 @@
 ###################### DATA CLEANING #######################
 ################# Julie Guenat ############################
 
+# [FIX] Start from an empty environment: generic objects (tests, tmp, a, ...)
+# left over from another plate's script must never be reused here.
+rm(list = ls())
+
 # Packages ####
 library(metabaR)
 library(tidyverse)
@@ -9,13 +13,66 @@ library(RColorBrewer)
 library(scales)
 library(cowplot)
 
+# [FIX] metabaR 1.0.0 vs recent R versions ####
+# In pcr_within_between() (used by pcrslayer), metabaR assigns one name to a
+# 'dist' object of size 2. Recent R versions refuse this ("dimension of 'x' and
+# length of 'value' do not conform"). The fix converts the distance to a plain
+# number before naming it: the result is identical to what metabaR returned
+# with older R versions. Only this line differs from the original function.
+pcr_within_between_fixed <- function(metabarlist, replicates = NULL,
+                                     FUN = FUN_pcrdist_bray_freq, method = "centroid") {
+  if (suppressWarnings(check_metabarlist(metabarlist))) {
+    reads_table <- metabarlist$reads
+    if (any(rowSums(reads_table) == 0)) stop("you have empty rows in table `reads`")
+    if (is.null(replicates)) replicates <- metabarlist$pcrs$sample_id
+    if (length(replicates) != nrow(metabarlist$reads))
+      stop("`replicates` length should be equal to the number of rows of table `reads`")
+    if (!method %in% c("centroid", "pairwise")) stop('method should be one of "centroid" or "pairwise"')
+    if (method == "centroid") {
+      reads_stdt <- reads_table / rowSums(reads_table)
+      bar <- rowsum(reads_stdt, replicates) / as.vector(table(replicates))
+      bar_dist <- FUN(bar)
+      pcr_intradist <- lapply(1:nrow(bar), function(x) {
+        ind <- which(replicates == rownames(bar)[x])
+        sapply(ind, function(y) {
+          out <- as.vector(FUN(rbind(bar[x, ], reads_stdt[y, ])))   # [FIX] as.vector()
+          names(out) <- rownames(reads_stdt)[y]
+          out
+        })
+      })
+      names(pcr_intradist) <- rownames(bar)
+    } else {
+      all.dist <- as.data.frame(t(combn(rownames(reads_table), 2)))
+      all.dist$dist <- FUN(reads_table)
+      all.dist$S1 <- replicates[match(all.dist$V1, rownames(reads_table))]
+      all.dist$S2 <- replicates[match(all.dist$V2, rownames(reads_table))]
+      all.dist$type <- ifelse(as.vector(all.dist$S1) == as.vector(all.dist$S2), "intra", "inter")
+      bar_dist <- all.dist$dist[all.dist$type == "inter"]
+      tmp <- all.dist[all.dist$type == "intra", ]
+      pcr_intradist <- lapply(unique(tmp$S1), function(x) {
+        df <- droplevels(tmp[tmp$S1 == x, ])
+        lv <- unique(c(levels(as.factor(df$V1)), levels(as.factor(df$V2))))
+        df$V1 <- factor(df$V1, levels = lv); df$V2 <- factor(df$V2, levels = lv)
+        out <- as.matrix(xtabs(dist ~ V2 + V1, data = df))
+        out[upper.tri(out)] <- out[lower.tri(out)]
+        colMeans(out)
+      })
+      names(pcr_intradist) <- unique(tmp$S1)
+    }
+    return(list(bar_dist = bar_dist, pcr_intradist = pcr_intradist))
+  }
+}
+environment(pcr_within_between_fixed) <- asNamespace("metabaR")
+assignInNamespace("pcr_within_between", pcr_within_between_fixed, ns = "metabaR")
+pcr_within_between <- metabaR:::pcr_within_between   # so the direct call below also uses it
+
 #set directory ####
 
-setwd("C:/Users/jguenat/Documents/PhD_Analyses/Cleaning_data")
+setwd("C:/Users/jguenat/OneDrive - Université de Lausanne/PhD_Analyses/Cleaning_data/")
 
 # Import data ####
 ## raw OBITools output ####
-euka03_P3_DNA_raw <- read.table("Obitools_output/14.tab_P3DNA_euka03.txt", header =T, sep="\t")
+euka03_P3_DNA_raw <- read.table("Obitools_output/14.tab_P3DNA_Euka03.txt", header =T, sep="\t")
 euka03_P3_DNA_raw <- euka03_P3_DNA_raw %>% select("id", "cluster_weight", "count", starts_with("sample"), 
                                                   "obitag_bestid", "obitag_bestmatch",  "obitag_match_count", "obitag_rank",
                                                   "obitag_similarity_method", "scientific_name", "taxid", "taxonomic_path",
@@ -149,11 +206,14 @@ max.conta <- rownames(P3_euka03_DNA$motus[id,])[which.max(P3_euka03_DNA$motus[id
 
 #... and its distribution and relative abundance in each pcr
 # the "#reads of most abundant contaminat" is probably refferring to the % of reads that are labelled contaminant (check function above)
-ggpcrplate(P3_euka03_DNA, legend_title = "#reads of most \nabundant contaminant",
-           FUN = function(m) {m$reads[, max.conta]/rowSums(m$reads)})
+if (length(max.conta) > 0) {  # [FIX] skip when there is no contaminant for this control type
+  print(ggpcrplate(P3_euka03_DNA, legend_title = "#reads of most \nabundant contaminant",
+                   FUN = function(m) {m$reads[, max.conta]/rowSums(m$reads)}))
+}
 
 # Compute relative abundance of all pcr contaminants together
-a <- data.frame(conta.relab = rowSums(P3_euka03_DNA$reads[,!P3_euka03_DNA$motus$not_an_extraction_conta]) /
+# [FIX] drop = FALSE: works when there are 0 or 1 contaminant MOTUs
+a <- data.frame(conta.relab = rowSums(P3_euka03_DNA$reads[, !P3_euka03_DNA$motus$not_an_extraction_conta, drop = FALSE]) /
                   rowSums(P3_euka03_DNA$reads))
 # Add information on control types
 a$control_type <- P3_euka03_DNA$pcrs$control_type[match(rownames(a), rownames(P3_euka03_DNA$pcrs))]
@@ -187,11 +247,14 @@ max.conta <- rownames(P3_euka03_DNA$motus[id,])[which.max(P3_euka03_DNA$motus[id
 
 #... and its distribution and relative abundance in each pcr
 # the "#reads of most abundant contaminat" is probably refferring to the % of reads that are labelled contaminant (check function above)
-ggpcrplate(P3_euka03_DNA, legend_title = "#reads of most \nabundant contaminant",
-           FUN = function(m) {m$reads[, max.conta]/rowSums(m$reads)})
+if (length(max.conta) > 0) {  # [FIX] skip when there is no contaminant for this control type
+  print(ggpcrplate(P3_euka03_DNA, legend_title = "#reads of most \nabundant contaminant",
+                   FUN = function(m) {m$reads[, max.conta]/rowSums(m$reads)}))
+}
 
 # Compute relative abundance of all pcr contaminants together
-a <- data.frame(conta.relab = rowSums(P3_euka03_DNA$reads[,!P3_euka03_DNA$motus$not_an_pcr_conta]) /
+# [FIX] drop = FALSE: works when there are 0 or 1 contaminant MOTUs
+a <- data.frame(conta.relab = rowSums(P3_euka03_DNA$reads[, !P3_euka03_DNA$motus$not_an_pcr_conta, drop = FALSE]) /
                   rowSums(P3_euka03_DNA$reads))
 # Add information on control types
 a$control_type <- P3_euka03_DNA$pcrs$control_type[match(rownames(a), rownames(P3_euka03_DNA$pcrs))]
@@ -226,11 +289,14 @@ max.conta <- rownames(P3_euka03_DNA$motus[id,])[which.max(P3_euka03_DNA$motus[id
 
 #... and its distribution and relative abundance in each pcr
 # the "#reads of most abundant contaminat" is probably refferring to the % of reads that are labelled contaminant (check function above)
-ggpcrplate(P3_euka03_DNA, legend_title = "#reads of most \nabundant contaminant",
-           FUN = function(m) {m$reads[, max.conta]/rowSums(m$reads)})
+if (length(max.conta) > 0) {  # [FIX] skip when there is no contaminant for this control type
+  print(ggpcrplate(P3_euka03_DNA, legend_title = "#reads of most \nabundant contaminant",
+                   FUN = function(m) {m$reads[, max.conta]/rowSums(m$reads)}))
+}
 
 # Compute relative abundance of all pcr contaminants together
-a <- data.frame(conta.relab = rowSums(P3_euka03_DNA$reads[,!P3_euka03_DNA$motus$not_an_seq_conta]) /
+# [FIX] drop = FALSE: works when there are 0 or 1 contaminant MOTUs
+a <- data.frame(conta.relab = rowSums(P3_euka03_DNA$reads[, !P3_euka03_DNA$motus$not_an_seq_conta, drop = FALSE]) /
                   rowSums(P3_euka03_DNA$reads))
 # Add information on control types
 a$control_type <- P3_euka03_DNA$pcrs$control_type[match(rownames(a), rownames(P3_euka03_DNA$pcrs))]
@@ -270,7 +336,7 @@ a <-
 # Same for the weighted distribution
 b <- 
   ggplot(P3_euka03_DNA$motus, 
-         aes(x=obitag_bestid, y = ..count.., weight = count)) + 
+         aes(x=obitag_bestid, y = after_stat(count), weight = count)) + 
   geom_histogram(color="grey", fill="white", bins=20) + 
   geom_vline(xintercept = 0.80, col="orange", lty=2) + 
   theme_bw() + 
@@ -474,6 +540,9 @@ P3_euka03_DNA_clean <- subset_metabarlist(tmp, "pcrs",
                                             tmp$pcrs$type == "sample")
 summary_metabarlist(P3_euka03_DNA_clean)
 
+# [FIX] Stop here if nothing is left: never write empty or stale output files
+stopifnot("No PCR left after cleaning" = nrow(P3_euka03_DNA_clean$reads) > 0)
+
 #Checking if there is still some empty PCR
 if(sum(colSums(P3_euka03_DNA_clean$reads)==0)>0){print("empty motus present")}
 if(sum(rowSums(P3_euka03_DNA_clean$reads)==0)>0){print("empty pcrs present")}
@@ -509,6 +578,13 @@ summary_metabarlist(P3_euka03_DNA_agg_prob)
 P3_euka03_DNA_agg_sum <- aggregate_pcrs(P3_euka03_DNA_clean, FUN = FUN_agg_pcrs_sum)
 summary_metabarlist(P3_euka03_DNA_agg_sum)
 
+# [FIX] Sanity checks before export: output must contain P3 samples only
+stopifnot("Output contains samples that are not on plate P3" =
+            all(rownames(P3_euka03_DNA_agg_prob$reads) %in% as.character(117:174)))
+stopifnot(identical(rownames(P3_euka03_DNA_agg_prob$reads), rownames(P3_euka03_DNA_agg_mean$reads)))
+cat("P3 euka03: exporting", nrow(P3_euka03_DNA_agg_prob$reads), "samples x",
+    ncol(P3_euka03_DNA_agg_prob$reads), "MOTUs\n")
+
 write.csv(P3_euka03_DNA_agg_sum$reads,"Output_metabar_data/P3_euka03_DNA/files/P3_euka03_DNA_reads_sum_final.csv", row.names = T)
 
 
@@ -518,3 +594,4 @@ write.csv(P3_euka03_DNA_agg_mean$samples,"Output_metabar_data/P3_euka03_DNA/file
 write.csv(P3_euka03_DNA_agg_mean$reads,"Output_metabar_data/P3_euka03_DNA/files/P3_euka03_DNA_reads_mean_final.csv", row.names = T)
 
 write.csv(P3_euka03_DNA_agg_prob$reads,"Output_metabar_data/P3_euka03_DNA/files/P3_euka03_DNA_reads_prob_final.csv", row.names = T)
+

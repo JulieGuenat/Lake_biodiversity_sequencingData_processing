@@ -11,7 +11,7 @@ library(cowplot)
 
 #set directory ####
 
-setwd("C:/Users/jguenat/Documents/PhD_Analyses/Cleaning_data")
+setwd("C:/Users/jguenat/OneDrive - Université de Lausanne/PhD_Analyses/Cleaning_data")
 
 # Import data ####
 ## raw OBITools output ####

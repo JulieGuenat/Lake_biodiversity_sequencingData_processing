@@ -11,7 +11,7 @@ library(cowplot)
 
 #set directory ####
 
-setwd("C:/Users/jguenat/Documents/PhD_Analyses/Cleaning_data")
+setwd("C:/Users/jguenat/OneDrive - Université de Lausanne/PhD_Analyses/Cleaning_data")
 
 # Import data ####
 ## raw OBITools output ####
@@ -115,18 +115,18 @@ p1<-ggplot(data <- check1, aes(x=control_type, y=value, color=control_type)) +
   facet_wrap(~variable, scales = "free_y") + 
   theme(axis.text.x = element_text(angle=45, h=1))
 p1
-#ggsave(filename="1_P1_Euka01_DNA_barplot.contaminants.pdf", plot=p1, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="1_P1_Euka01_DNA_barplot.contaminants.pdf", plot=p1, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 p2<-ggplot(P1_euka01_DNA$pcrs, aes(x=nb_reads, y=nb_motus, color = control_type)) + 
   geom_point() + theme_bw() + 
   scale_y_log10() + scale_x_log10() + 
   scale_color_manual(values = c("brown", "red", "cyan4","pink"), na.value = "darkgrey")
 p2
-#ggsave(filename="2_P1_Euka01_DNA_plot.motus.vs.reads.pdf", plot=p2, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="2_P1_Euka01_DNA_plot.motus.vs.reads.pdf", plot=p2, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 p3<-ggpcrplate(P1_euka01_DNA, FUN = function(m){rowSums(m$reads)}, legend_title = "# of reads per PCR")
 p3
-#ggsave(filename="3_P1_Euka01_DNA_pcr.plots.pdf", plot=p3, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="3_P1_Euka01_DNA_pcr.plots.pdf", plot=p3, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 tag.list <- as.character(unique(P1_euka01_DNA$pcrs$tag_rev))
 p4<-ggpcrtag(P1_euka01_DNA, 
@@ -134,7 +134,37 @@ p4<-ggpcrtag(P1_euka01_DNA,
              FUN = function(m) {rowSums(m$reads)},
              taglist = tag.list) 
 p4
-#ggsave(filename="4_P1_Euka01_DNA_pcr.plots.by.tags.pdf", plot=p4, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="4_P1_Euka01_DNA_pcr.plots.by.tags.pdf", plot=p4, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+
+
+## Rarefaction curve ####
+# Travail sur une copie temporaire pour ne pas modifier l'objet principal
+P1_euka01_DNA_raref_tmp <- P1_euka01_DNA
+
+# Corriger les rownames manquants dans reads
+rownames(P1_euka01_DNA_raref_tmp$reads) <- rownames(P1_euka01_DNA_raref_tmp$pcrs)
+
+# Forcer les reads en entiers
+storage.mode(P1_euka01_DNA_raref_tmp$reads) <- "integer"
+
+# Garder uniquement les vrais échantillons non-vides
+P1_euka01_DNA_raref_tmp <- subset_metabarlist(
+  P1_euka01_DNA_raref_tmp,
+  table = "pcrs",
+  indices = rowSums(P1_euka01_DNA_raref_tmp$reads) > 0 & 
+    P1_euka01_DNA_raref_tmp$pcrs$type == "sample"
+)
+
+# Rarefaction
+P1DNA_euka01.raref <- hill_rarefaction(P1_euka01_DNA_raref_tmp, nboot = 20, nsteps = 10)
+
+# Plot
+p5 <- gghill_rarefaction(P1DNA_euka01.raref)
+p5
+ggsave(filename="5_P1_Euka01_DNA_rarefaction_curve.pdf", plot=p5, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+
+# Nettoyage
+rm(P1_euka01_DNA_raref_tmp)
 
 # FLAGGING SPURIOUS SIGNAL ####
 ## Extraction control ####
@@ -165,7 +195,7 @@ p6<-ggplot(a, aes(x=control_type, y=conta.relab, color=control_type)) +
   theme_bw() +
   scale_y_log10()
 p6
-#ggsave(filename="6_P1_Euka01_DNA_boxplot_contamination_extraction.pdf", plot=p6, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="6_P1_Euka01_DNA_boxplot_contamination_extraction.pdf", plot=p6, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 # flag pcrs with total contaminant relative abundance > 10% of reads)
 P1_euka01_DNA$pcrs$low_contamination_level <- 
@@ -204,7 +234,7 @@ p7<-ggplot(a, aes(x=control_type, y=conta.relab, color=control_type)) +
   scale_y_log10()
 
 p7
-#ggsave(filename="7_P1_Euka01_DNA_boxplot_contamination_pcr.pdf", plot=p7, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="7_P1_Euka01_DNA_boxplot_contamination_pcr.pdf", plot=p7, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 # flag pcrs with total contaminant relative abundance > 10% of reads)
 P1_euka01_DNA$pcrs$low_contamination_level <- 
@@ -242,7 +272,7 @@ p8<-ggplot(a, aes(x=control_type, y=conta.relab, color=control_type)) +
   theme_bw() +
   scale_y_log10()
 p8
-#ggsave(filename="8_P1_Euka01_DNA_boxplot_contamination_sequencing.pdf", plot=p8, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="8_P1_Euka01_DNA_boxplot_contamination_sequencing.pdf", plot=p8, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 # flag pcrs with total contaminant relative abundance > 10% of reads)
 P1_euka01_DNA$pcrs$low_contamination_level <- 
@@ -282,7 +312,7 @@ p9<-ggdraw() +
   draw_plot(a, x=0, y=0, width = 0.5) + 
   draw_plot(b, x=0.5, y=0, width = 0.5)
 p9
-#ggsave(filename="9_P1_Euka01_DNA_barplot_db_best_match.pdf", plot=p9, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="9_P1_Euka01_DNA_barplot_db_best_match.pdf", plot=p9, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 # Flag not degraded (TRUE) vs. potentially degraded sequences (FALSE)
 P1_euka01_DNA$motus$not_degraded <-
@@ -322,7 +352,7 @@ P1_euka01_DNA_sub <- subset_metabarlist(P1_euka01_DNA,
 comp1 = pcr_within_between(P1_euka01_DNA_sub)
 p10<- check_pcr_thresh(comp1)
 p10
-#ggsave(filename="10_P1_Euka01_DNA_density_plot_withinbetween_pcr_rep.pdf", plot=p10, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="10_P1_Euka01_DNA_density_plot_withinbetween_pcr_rep.pdf", plot=p10, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 # Flagging
 P1_euka01_DNA_sub <- pcrslayer(P1_euka01_DNA_sub, output_col = "replicating_pcr", plot = F)
@@ -384,7 +414,7 @@ p11<- ggplot(tmp2, aes(x=as.factor(threshold), y=value)) +
         legend.position = "none")
 p11
 
-#ggsave(filename="11_P1_Euka01_DNA_tagjump.pdf", plot=p11, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="11_P1_Euka01_DNA_tagjump.pdf", plot=p11, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 # Create a table of MOTUs quality criteria
 # noise is identified as FALSE in soil_euk, the "!" transforms it to TRUE
@@ -419,7 +449,7 @@ p12<-ggplot(tmp.motus, aes(x=1, fill=artefact_type)) +
   ggtitle("MOTUs artefacts overview")
 
 p12
-#ggsave(filename="12_P1_Euka01_DNA_MOTUs_Artefacts_overview.pdf", plot=p12, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="12_P1_Euka01_DNA_MOTUs_Artefacts_overview.pdf", plot=p12, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 # Create a table of pcrs quality criteria
 # noise is identified as FALSE in soil_euk, the "!" transforms it to TRUE
@@ -496,7 +526,7 @@ p13<- ggplot(data = check, aes(x = variable, y = value)) +
   theme(axis.text.x = element_text(angle=45, h=1))
 p13
 
-#ggsave(filename="13_P1_Euka01_DNA_effects_cleaning_on_samples.pdf", plot=p13, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
+ggsave(filename="13_P1_Euka01_DNA_effects_cleaning_on_samples.pdf", plot=p13, width = 297, height = 210, units = "mm", device="pdf", path="Output_metabar_data/P1_euka01_DNA/figures_cleaning")
 
 
 # DATA AGGREGATION ####
@@ -514,8 +544,6 @@ write.csv(P1_euka01_DNA_agg_mean$reads,"Output_metabar_data/P1_euka01_DNA/files/
 P1_euka01_DNA_agg_sum <- aggregate_pcrs(P1_euka01_DNA_clean, FUN = FUN_agg_pcrs_sum)
 summary_metabarlist(P1_euka01_DNA_agg_sum)
 
-write.csv(P1_euka03_DNA_agg_sum$reads,"Output_metabar_data/P1_euka01_DNA/files/P1_euka01_DNA_reads_sum_final.csv", row.names = T)
-
-
+write.csv(P1_euka01_DNA_agg_sum$reads,"Output_metabar_data/P1_euka01_DNA/files/P1_euka01_DNA_reads_sum_final.csv", row.names = T)
 write.csv(P1_euka01_DNA_agg_prob$reads,"Output_metabar_data/P1_euka01_DNA/files/P1_euka01_DNA_reads_prob_final.csv", row.names = T)
 

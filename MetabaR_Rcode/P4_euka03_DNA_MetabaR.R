@@ -11,7 +11,7 @@ library(cowplot)
 
 #set directory ####
 
-setwd("C:/Users/jguenat/Documents/PhD_Analyses/Cleaning_data")
+setwd("C:/Users/jguenat/OneDrive - Université de Lausanne/PhD_Analyses/Cleaning_data")
 
 # Import data ####
 ## raw OBITools output ####
@@ -518,3 +518,4 @@ write.csv(P4_euka03_DNA_agg_sum$reads,"Output_metabar_data/P4_euka03_DNA/files/P
 
 
 write.csv(P4_euka03_DNA_agg_prob$reads,"Output_metabar_data/P4_euka03_DNA/files/P4_euka03_DNA_reads_prob_final.csv", row.names = T)
+
