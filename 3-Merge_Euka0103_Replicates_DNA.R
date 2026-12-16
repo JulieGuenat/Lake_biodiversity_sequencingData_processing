@@ -4,7 +4,7 @@
 ##########################################################################
 
 # 1. Set directory ####
-setwd("C:/Users/jguenat/Documents/PhD_Analyses/Cleaning_data/Output_metabar_data")
+setwd("C:/Users/jguenat/OneDrive - Université de Lausanne/PhD_Analyses/Cleaning_data/Output_metabar_data")
 
 # 2. Load packages ####
 library(tidyverse)
@@ -608,7 +608,7 @@ for (simplified_name in unique(sample_mapping$Simplified_Name)) {
 pa_final <- pa2[,c(1, 271:464)]
 
 write.csv(pa_final, "../final_datasets/pres_abs_mergedrep_euka_DNA.csv", row.names = F)
- rm(datasets, merged_df, P1_euka_final, P2_euka_final, P3_euka_final, P4_euka_final,
+rm(datasets, merged_df, P1_euka_final, P2_euka_final, P3_euka_final, P4_euka_final,
     P5_euka_final, pa, pa2, sample_mapping, samples_pla)
 
 ###### SPCEIES RICHNESS DATASET ##############################
@@ -623,7 +623,7 @@ colnames(sp_rich) <- "Sp_rich"
 sp_rich$sample_id <- row.names(sp_rich) 
 
 # Merge simplified samples names with sp. richness ####
-samp<-read.csv("../final_datasets/sample_mapping_names.csv", header = T, sep = ",")
+samp<-read.csv("../final_datasets/sample_mapping_names.csv", header = T, sep = ";")
 
 sampID_sprich <- merge(samp, sp_rich, by.x = "Simplified_Name", by.y = "sample_id")%>%
   group_by(Simplified_Name) %>%
