@@ -88,7 +88,6 @@ Final verified dataset: 1.Euka_DNA_Taxo_verified_pres_abs.csv
 # Citation
 If you use this pipeline or data, please cite:
 DOI]
-Raw sequencing data: NCBI BioProject PRJNAXXXXXX
 
 # Contact
 julie.guenat@unil.ch
