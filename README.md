@@ -17,7 +17,8 @@ This pipeline processes Illumina MiniSeq paired-end sequencing data (150 bp) gen
 ├── sample_files/              # Sample metadata files for metabaR
 ├── Metabar_outputfiles/       # Cleaned output files from metabaR processing
 ├── 3-Merge_Euka0103_Replicates_DNA.R  # Script to merge Euka01 and Euka03 datasets
-├── 1.Euka_DNA_Taxo_verified_pres_abs.csv # final dataset
+├── pres_abs_prob_mergedrep_euka_DNA.csv # final dataset
+├── pres_abs_mean_mergedrep_euka_DNA.csv # final dataset
 ```
 
 # Pipeline Workflow
@@ -59,9 +60,9 @@ Published literature
 
 Taxa were classified as aquatic, terrestrial, or both, and assessed for ecological plausibility in the study region.
 
-# Final output:
-
-1.Euka_DNA_Taxo_verified_pres_abs.csv: Taxonomically verified presence-absence matrix
+# Final output
+pres_abs_prob_mergedrep_euka_DNA.csv, 
+pres_abs_mean_mergedrep_euka_DNA.csv : Taxonomically verified presence-absence matrix
 
 # Requirements
 ## Software
